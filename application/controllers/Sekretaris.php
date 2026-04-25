@@ -1,0 +1,178 @@
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+class Sekretaris extends CI_Controller {
+
+	function __construct()
+	{
+		parent::__construct();
+		$this->load->model('Mainmodel','m');
+	}
+
+	function index()
+	{
+		$data['title'] = "e-Office | Sekretaris-Dashboard";
+		$this->load->view('sekretaris/header',$data);
+		$this->load->view('sekretaris/dashboard');
+		$this->load->view('sekretaris/footer');
+	}
+
+	function suratmasuk()
+	{
+		$data['title']   = "e-Office | Kelola Surat Masuk";
+		//$data['masuk'] = $this->m->get_table('masuk');
+		$data['masuk'] = $this->db->query("SELECT * FROM masuk ORDER BY id_smasuk DESC");
+		$this->load->view('sekretaris/header', $data);
+		$this->load->view('sekretaris/daftar_suratmasuk');
+		$this->load->view('sekretaris/footer');
+	}
+
+	function detailsuratmasuk($id)
+	{
+		
+		$data['title']= "e-Office | Surat Masuk Detail";
+		$data['lama'] = $this->m->get_where('masuk', ['id_smasuk' => $id])->result();
+		$this->load->view('sekretaris/header', $data);
+		$this->load->view('sekretaris/detail_suratmasuk');
+		$this->load->view('sekretaris/footer');		
+	}
+
+	function suratkeluar()
+	{
+		$data['title']   = "e-Office | Kelola Surat Keluar";
+		//$data['keluar'] = $this->m->get_table('keluar');
+		$data['keluar'] = $this->db->query("SELECT * FROM keluar ORDER BY id_skeluar DESC");
+		$this->load->view('sekretaris/header', $data);
+		$this->load->view('sekretaris/daftar_suratkeluar');
+		$this->load->view('sekretaris/footer');
+	}
+
+
+	function detailsuratkeluar($id)
+	{
+		$data['title']= "e-Office | Surat Keluar Detail";
+		$data['lama'] = $this->m->get_where('keluar', ['id_skeluar' => $id])->result();
+		$this->load->view('sekretaris/header', $data);
+		$this->load->view('sekretaris/detail_suratkeluar');
+		$this->load->view('sekretaris/footer');		
+	}
+
+	function disposisi()
+	{
+		$data['title']   = "e-Office | Disposisi Surat";
+		$data['disposisi'] = $this->m->get_table('disposisi');
+		$this->load->view('sekretaris/header', $data);
+		$this->load->view('sekretaris/tambah_disposisi');
+		$this->load->view('sekretaris/footer');
+	}
+
+	function daftardisposisi()
+	{
+		$data['title']   = "e-Office | Daftar Disposisi Surat";
+		$data['disposisi'] = $this->db->query("SELECT * FROM disposisi ORDER BY id_disposisi DESC");
+		//$data['disposisi'] = $this->m->get_table('disposisi');
+		$this->load->view('sekretaris/header', $data);
+		$this->load->view('sekretaris/daftar_disposisi');
+		$this->load->view('sekretaris/footer'); 
+	}
+
+	function monitoring_disposisi(){
+		$data['title']   = "e-Office | Monitoring Disposisi Surat";
+		$data['disposisi'] = $this->db->query("SELECT * FROM disposisi ORDER BY id_disposisi DESC");
+		//$data['disposisi'] = $this->m->get_table('disposisi');
+		$this->load->view('sekretaris/header', $data);
+		$this->load->view('sekretaris/monitoring_disposisi');
+		$this->load->view('sekretaris/footer'); 
+	}
+
+	function getsuratmasuk(){
+		$nomer_surat = $this->input->post('nomer');
+		$validasi_disposisi =  $this->db->query("SELECT * FROM disposisi WHERE no_surat = '$nomer_surat'")->num_rows();
+		if ($validasi_disposisi > 0) {
+			$hasil = array("hasil" => "ada");
+		}else{
+			$validasi = $this->db->query("SELECT * FROM masuk WHERE no_surat = '$nomer_surat'")->row_array();
+			$hasil = array("surat_dari" => $validasi['pengirim'], "tgl_diterima" => $validasi['tgl_masuk'], "tgl_surat" => $validasi['tgl_surat'], "perihal" => $validasi['perihal']);	
+		}
+
+		echo json_encode($hasil);
+	}
+
+	function detaildisposisi($id)
+	{
+		$data['title']   = "e-Office | Detail Disposisi Surat";
+		$data['list'] 	 = $this->m->get_where('disposisi',['id_disposisi'=>$id])->row();
+		$this->load->view('sekretaris/header', $data);
+		$this->load->view('sekretaris/detail_disposisi');
+		$this->load->view('sekretaris/footer');
+	}
+
+	function add_disposisi()
+	{
+		$this->m->insert('disposisi',[
+			'no_surat'	=>	$this->input->post('no_surat'),
+			'dari'	=>	$this->input->post('dari'),
+			'tgl_diterima'	=>	$this->input->post('tgl_diterima'),
+			'tgl_surat'	=>	$this->input->post('tgl_surat'),
+			'perihal'	=>	$this->input->post('perihal'),
+			'sifat'	=>	$this->input->post('sifat'),
+			'diteruskan'	=>	$this->input->post('diteruskan'),
+			'dgn_hormat'	=>	$this->input->post('dgn_hormat'),
+			'catatan'	=>	$this->input->post('catatan'),
+		]);
+
+		$this->session->set_flashdata('success', 'Disposisi berhasil di tambahkan');
+		redirect($this->agent->referrer());
+	}
+
+	function update_disposisi($id)
+	{
+		$list  = $this->m->get_where('disposisi', ['id_disposisi' => $id])->result();
+
+		$this->m->update('disposisi',['id_disposisi'=>$id],[
+			'no_surat'	=>	$this->input->post('no_surat'),
+			'dari'	=>	$this->input->post('dari'),
+			'tgl_diterima'	=>	$this->input->post('tgl_diterima'),
+			'tgl_surat'	=>	$this->input->post('tgl_surat'),
+			'perihal'	=>	$this->input->post('perihal'),
+			'sifat'	=>	$this->input->post('sifat'),
+			'diteruskan'	=>	$this->input->post('diteruskan'),
+			'dgn_hormat'	=>	$this->input->post('dgn_hormat'),
+			'catatan'	=>	$this->input->post('catatan'),
+		]);
+		$this->session->set_flashdata('success', 'Disposisi berhasil di ubah!');
+		redirect($this->agent->referrer());
+	}
+	function del_disposisi($di)
+	{
+		$this->m->drop('disposisi',['id_disposisi'=>$di]);
+		$this->session->set_flashdata('success', 'Disposisi berhasil di hapus!');
+		redirect($this->agent->referrer());	
+	}
+
+
+	function rekapitulasisurat()
+	{
+		$data['title']   = "e-Office | Rekapitulasi Surat";
+		$this->load->view('sekretaris/header', $data);
+		$this->load->view('sekretaris/rekapitulasi_surat');
+		$this->load->view('sekretaris/footer');	
+	}
+
+	function hasilrekap()
+	{
+		$data['masuk']  = $this->db->where("tgl_masuk BETWEEN '".$this->input->post('dari')."' and '".$this->input->post('sampai')."' ")->get('masuk');
+		$data['keluar']  = $this->db->where("tgl_keluar BETWEEN '".$this->input->post('dari')."' and '".$this->input->post('sampai')."' ")->get('keluar');
+		$data['disposisi']  = $this->db->where("tgl_diterima BETWEEN '".$this->input->post('dari')."' and '".$this->input->post('sampai')."' ")->get('disposisi');
+		
+		$data['dari'] = $this->input->post('dari');
+		$data['sampai'] = $this->input->post('sampai');
+		$data['title']   = "e-Office | Hasil Rekapitulasi Surat";
+		$this->load->view('sekretaris/header', $data);
+		$this->load->view('sekretaris/hasil_rekap');
+		$this->load->view('sekretaris/footer');	
+	}
+}
+
+/* End of file Sekretaris.php */
+/* Location: ./application/controllers/Sekretaris.php */
